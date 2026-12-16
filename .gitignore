@@ -1,0 +1,36 @@
+# Local environment variables and credentials (all subdirectories)
+.env
+.env.*
+.envrc
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Participant recordings, exports and derived datasets
+data/
+measurements/
+recordings/
+exports/
+*.csv
+*.jsonl
+*.parquet
+*.sqlite*
+*.db
+
+# Next.js / Node.js
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+*.log
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
