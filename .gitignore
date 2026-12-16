@@ -34,3 +34,12 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 .pytest_cache/
+
+# Local Next.js and browser test outputs
+next-env.d.ts
+certificates/
+test-results/
+playwright-report/
+
+# Exported collection sessions, including files outside data/
+session-*.json
