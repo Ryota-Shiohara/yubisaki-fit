@@ -52,6 +52,7 @@ import {
   CornerUpRight,
   type LucideIcon,
 } from "lucide-react";
+import { useGrip } from "./useGrip";
 import { Reels } from "./reels";
 import { City } from "./art";
 import "./demo.css";
@@ -822,9 +823,13 @@ export default function Demo() {
   const [app, select] = useState(0),
     [hand, set] = useState(0);
   const View = views[app];
+  const auto = useGrip();
   return (
     <div className="lab">
-      <div className="device" data-side={["fixed", "left", "right"][hand]}>
+      <div
+        className="device"
+        data-side={hand === 3 ? auto.side : ["fixed", "left", "right"][hand]}
+      >
         <div className="controlsDemo">
           <a href="/" aria-label="モニターに戻る">
             <ArrowLeft size={17} />
@@ -844,17 +849,27 @@ export default function Demo() {
             <ChevronDown size={14} />
           </label>
           <div role="group" aria-label="配置を選択" className="switcher">
-            {["固定", "左手", "右手"].map((text, i) => (
+            {["固定", "左手", "右手", "自動"].map((text, i) => (
               <button
                 key={text}
                 aria-pressed={hand === i}
-                onClick={() => set(i)}
+                onClick={() => {
+                  set(i);
+                  if (i === 3) void auto.enable();
+                  else auto.stop();
+                }}
               >
                 {text}
               </button>
             ))}
           </div>
         </div>
+        {hand === 3 && (
+          <div role="status" className="autoStatus">
+            <b>配置 {auto.layout}</b>
+            <span>{auto.message}</span>
+          </div>
+        )}
         <View reels={() => select(6)} home={() => select(0)} />
       </div>
     </div>

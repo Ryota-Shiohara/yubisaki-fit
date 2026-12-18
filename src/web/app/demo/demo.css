@@ -891,3 +891,27 @@
     gap: 10px;
   }
 }
+.autoStatus {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  flex-shrink: 0;
+  background: #dff7ef;
+  color: #114d43;
+  font-size: 12px;
+  line-height: 1.2;
+  padding: 0 6px;
+}
+.autoStatus b {
+  flex-shrink: 0;
+}
+@media (max-width: 380px) {
+  .lab .switcher button {
+    min-width: 42px;
+  }
+  .controlsDemo select {
+    font-size: 12px;
+  }
+}
