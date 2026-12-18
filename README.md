@@ -80,7 +80,7 @@ Safari で https://192.168.1.10:3000 を開く。開発用 HTTPS は初回に mk
 2. 匿名ID（英数字・下線）、機種、OS、姿勢、利き手、実際に操作する手と課題を指定する。参加者の同意を得て開始する。左右で同じIDを使い、1課題・片手ごとに保存する。
 3. タップは3列×4行を5巡、スワイプは4方向を10巡し、巡ごとに順序を混ぜる。タップは直径56 CSS pxの丸の中で開始・終了し、移動20px以内、700ms以内。スワイプは指定方向に60px以上かつ横ずれが主方向の移動量未満で成功。誤操作・複数指・キャンセルは失敗として残し再提示する。これらは予備実験用の暫定値。
 4. 自由操作は60秒間リストをスクロールし、ハートでお気に入りを切り替える。静止中にテスト領域に触れた場合は20秒後にやり直す。持ち替えは開始手から交互に4回。完了ボタンは本人の申告で、物理的な完了時刻とはずれ得る。
-5. 完了時または「中止・保存へ」で件数を確認し「JSONを保存」を押す。回転・バックグラウンド移行時は中断扱い。記録はメモリ内のみで、保存前にページを閉じると失われる。ダウンロード後に `data/raw/` へ移し、リポジトリ直下で次を実行する。
+5. 完了時または「中止・保存へ」で件数を確認し「選択した○件を共有」で端末の共有メニューを開く。「次の収集へ」で同じ参加者の記録を保持し、複数課題をまとめて共有できる。直接共有できない場合はZIPにまとめる。保存は1件ならJSON、複数ならZIP。ZIPは展開してから分析する。回転・バックグラウンド移行時は中断扱い。記録はメモリ内のみで、保存前にページを閉じると失われる。ダウンロード後に `data/raw/` へ移し、リポジトリ直下で次を実行する。
 
 ```powershell
 python src/ml/inspect_session.py data/raw/session-xxxxxxxx.json
@@ -119,6 +119,37 @@ python src/ml/inspect_session.py data/raw/session-xxxxxxxx.json
 | trials | 試行ID、開始・終了時刻、正解の操作手、課題、ターゲット位置、成否、持ち替え時刻 |
 
 各イベントの時刻基準と単位を記録する。標準スクロールではブラウザが操作を引き継ぎ、pointercancel で軌跡が途切れ得る。軌跡を測る専用領域と通常スクロールの実験を分け、キャンセルを正常終了と混同しない。
+
+## 左右の予備分析（Phase 3）
+
+収集画面の JSON v1 を `data/raw/` に入れる。最初は同じ人・同じ姿勢・同じ端末でタップ、スワイプ、静止を左右1回ずつ、計6ファイルが目安。ファイル名は自由。サブフォルダも検索するため実験条件を分けたい場合は入力フォルダを指定する。
+
+リポジトリ直下から実行する（Python 3.11 以上、Windows PowerShell）。
+
+```powershell
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r src/ml/requirements.txt
+.venv/Scripts/python.exe src/ml/analyze.py
+# 入力を限定する場合
+.venv/Scripts/python.exe src/ml/analyze.py data/raw/round01
+```
+
+出力先は `data/processed/実行日時/participant_匿名ID/`。まず `index.html` をブラウザで開き、採用件数と欠損を確認する。HTML・PNG・CSV はすべてローカル用。結果に参加者情報を含むため公開しない。
+
+| 出力 | 内容 |
+| --- | --- |
+| quality.csv | セッションごとの実測Hz、受信間隔の標準偏差と最大間隔（ms）、各軸の有効数、試行採用数 |
+| features.csv | 成功試行ごとのセッションID、目標、特徴量、タップ前後の受信件数。欠損は空欄 |
+| by_target.csv | 左右双方に値のある位置・方向ごとの有効試行数、平均、右−左。タップは左上から0〜11、スワイプは上右下左が0〜3 |
+| comparison.csv | 共通の位置・方向を均等に重み付けした左右の平均と差。片手だけでは生成しない |
+| *_wave.png / *_features.png | 課題別の受信波形と特徴量分布。線と帯は試行平均±母標準偏差、分布の横棒は中央値 |
+| paths.png | スワイプ方向別の正規化座標。左上原点、下向きが正、点は開始位置 |
+
+- タップは pointerdown を0msとして前200ms・後300ms。36.3Hzなら目安は前7点、後11点。実際には受信時刻で区切り、前後に各2点以上有効値がある場合だけ後平均−前平均を計算する。
+- スワイプは接触開始から終了まで。軌跡長を所要時間で割った速度、直線距離に対する軌跡長の比、始終点を結ぶ直線からの符号付き平均偏差などを出す。静止は1回の20秒を1試行とする。
+- 波形はタップ25ms、スワイプ進行率5%、静止100msの区間内で試行ごとに平均してから重ねる。有効値のない区間は補間しない。実測間隔が約28msなら単独試行では空白も生じる。角速度積分は欠損または100ms超の間隔があれば空欄。姿勢αは角度の折り返しがあるため比較から除外。
+- 完了セッション内の成功した片手試行のみ使用し、重複 sessionId は1回だけ読む。自由操作・持ち替え・中断セッションは品質表のみ。複数条件は同じ参加者内でまとめる。セッション差と手の差が混ざるため、単回の差は仮説として扱い、別セッションでも再現するか確認する。
+- 合成データのテストは `python src/ml/test_analysis.py`。実測結果と混ぜないようテストデータは一時フォルダ内だけで生成する。
 
 ## 特徴量と学習方針
 
@@ -168,3 +199,24 @@ python src/ml/inspect_session.py data/raw/session-xxxxxxxx.json
 - [Recognizing the Operating Hand and the Hand-Changing Process（2016）](https://www.mdpi.com/1424-8220/16/8/1314) — 操作手の認識と持ち替え検出の分離
 - [Reflow（2022）](https://arxiv.org/abs/2207.07712) — UIの調整と操作性評価
 - [MDN モーションの権限要求](https://developer.mozilla.org/en-US/docs/Web/API/DeviceMotionEvent/requestPermission_static)・[MDN touch-action](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/touch-action) — 実機検証時の参照先
+
+## 試作モデル（Phase 4）
+
+リポジトリ直下で分析用の依存パッケージをインストールし、収集回のフォルダを指定する。
+
+```powershell
+.venv/Scripts/python.exe -m pip install -r src/ml/requirements.txt
+.venv/Scripts/python.exe src/ml/train.py data/raw/round01
+```
+
+- 完了したタップ・スワイプの成功試行を課題別に分類する。静止と持ち替えは対象外。入力窓は予備分析と同じ。ID・時刻・目標番号・正解ラベルは入力に含めない。
+- タップは12位置、スワイプは4方向のうち1つずつを両手とも評価に回す。欠損の中央値補完と標準化は各分割の訓練側で学習する。同じセッションを共有するため、別の日や別の人への精度は分からない。
+- LR（ロジスティック回帰）、SVM（RBF）、RF（ランダムフォレスト）を比較。pose は姿勢β・γ、touch は座標や移動量、accel は重力なし加速度、gyro は角速度、sensors は姿勢・加速度・角速度・重力込み加速度、all は sensors と touch。
+- 出力先は data/processed/models_日時。scores.csv は全条件の正解率・クラス別指標・混同行列、targets.csv と predictions.csv は全入力の目標別指標と評価側の試行別予測。混同行列は実際の手、予測した手の順。
+- 次回評価用には軽量な全入力LRを全試行で再学習し tap_lr.json と swipe_lr.json に保存する。特徴量の順番・補完値・平均・尺度・係数・切片を含む。推定値は右手のスコアで、0.5を超えた場合に右手と判定する。Webアプリには未搭載。
+
+別の収集回を評価するには、モデルの出力フォルダを指定する。predictions.csv を含めてフォルダごと保持する。学習済みのセッションIDが混在すると停止する。
+
+```powershell
+.venv/Scripts/python.exe src/ml/evaluate.py data/processed/models_日時 data/raw/round02
+```

@@ -1,16 +1,10 @@
 "use client";
 import { useEffect, useReducer, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  Download,
-  Heart,
-  Check,
-  Play,
-  Database,
-} from "lucide-react";
+import { ArrowLeft, Heart, Check, Play, Database } from "lucide-react";
 import { capture, prepare, type Setup } from "./capture";
 import { tasks, directions, type Task, type Hand } from "./protocol";
 
+import { pack, SharePanel, type Entry } from "./share";
 type Session = ReturnType<typeof capture>;
 const hands = { LEFT: "左手", RIGHT: "右手" };
 const info = {
@@ -27,18 +21,6 @@ const tips = {
   still: "画面に触れず、普段の姿勢で端末を持ちます。",
   change: "指定の手から始め、持ち替えたら完了を押します。",
 };
-function save(s: Session) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(s.data)], { type: "application/json" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "session-" + s.data.metadata.sessionId + ".json";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
 function Feed({ s }: { s: Session }) {
   const [likes, set] = useState<number[]>([]);
   return (
@@ -76,7 +58,32 @@ function Feed({ s }: { s: Session }) {
     </div>
   );
 }
-function Run({ s, reset }: { s: Session; reset: () => void }) {
+function Result({
+  s,
+  previous,
+  reset,
+}: {
+  s: Session;
+  previous: Entry[];
+  reset: (items: Entry[]) => void;
+}) {
+  const [items] = useState(() => [...previous, pack(s.data)]);
+  return (
+    <>
+      <SharePanel items={items} />
+      <button onClick={() => reset(items)}>次の収集へ</button>
+    </>
+  );
+}
+function Run({
+  s,
+  previous,
+  reset,
+}: {
+  s: Session;
+  previous: Entry[];
+  reset: (items: Entry[]) => void;
+}) {
   const { metadata: m, trials, touch } = s.data;
   const { index, trial, feedback, seconds, elapsed } = s.view();
   const task = m.task,
@@ -112,25 +119,7 @@ function Run({ s, reset }: { s: Session; reset: () => void }) {
               一部または全てのセンサー値がありません。分析時に取得状況を確認してください。
             </p>
           )}
-          <p>
-            JSONを端末に保存してください。次の収集やページ更新でこの記録は消えます。
-          </p>
-          <button className="primary" onClick={() => save(s)}>
-            <Download size={18} />
-            JSONを保存
-          </button>
-          <button
-            onClick={() => {
-              if (
-                window.confirm(
-                  "保存したファイルを確認しましたか？ この記録を消して設定に戻ります。",
-                )
-              )
-                reset();
-            }}
-          >
-            次の収集へ
-          </button>
+          <Result s={s} previous={previous} reset={reset} />
         </section>
       </main>
     );
@@ -202,12 +191,13 @@ export default function Collect() {
     condition: "縦持ち・着席",
   });
   const [busy, setBusy] = useState(false);
+  const [previous, setPrevious] = useState<Entry[]>([]);
   const current = useRef<Session | null>(null);
   const [, render] = useReducer((x) => x + 1, 0);
   const epoch = useRef(0);
   useEffect(() => {
     function warn(e: BeforeUnloadEvent) {
-      if (current.current) {
+      if (current.current || previous.length) {
         e.preventDefault();
         e.returnValue = true;
       }
@@ -218,12 +208,15 @@ export default function Collect() {
       current.current?.dispose();
       window.removeEventListener("beforeunload", warn);
     };
-  }, []);
+  }, [previous]);
   if (current.current)
     return (
       <Run
         s={current.current}
-        reset={() => {
+        previous={previous}
+        reset={(items) => {
+          setPrevious(items);
+          window.scrollTo(0, 0);
           current.current = null;
           render();
         }}
@@ -232,6 +225,12 @@ export default function Collect() {
   async function start(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    if (previous.length && previous[0].participant !== form.participantId) {
+      alert(
+        "参加者を変更する前に前の記録を共有・保存し、記録をクリアしてください。",
+      );
+      return;
+    }
     const id = ++epoch.current;
     setBusy(true);
     const auth = await prepare();
@@ -247,7 +246,12 @@ export default function Collect() {
         モニター
       </a>
       <h1>教師データ収集</h1>
-      <p>片手・1課題ごとに保存します。左右で同じ参加者IDを使ってください。</p>
+      <p>左右で同じ参加者IDを使うと、複数の課題をまとめて共有できます。</p>
+      {previous.length > 0 && !busy && (
+        <section className="card pad">
+          <SharePanel items={previous} clear={() => setPrevious([])} />
+        </section>
+      )}
       <form onSubmit={start}>
         <fieldset className="card pad" disabled={busy}>
           <h2>

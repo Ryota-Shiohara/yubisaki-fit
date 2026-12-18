@@ -105,3 +105,49 @@ test("静止20秒の完了と保存", async ({ page }, testInfo) => {
   const d = JSON.parse(readFileSync(path, "utf8"));
   expect(d.trials[0].end - d.trials[0].start).toBeGreaterThanOrEqual(20000);
 });
+test("2件の共有、キャンセル、ZIPと別参加者への切替", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", {
+      value: ({ files }) =>
+        !window.zipOnly || files[0].type === "application/zip",
+    });
+    Object.defineProperty(navigator, "share", {
+      value: async ({ files }) => {
+        window.sent = files;
+        if (!window.retry) {
+          window.retry = true;
+          throw new DOMException("cancel", "AbortError");
+        }
+      },
+    });
+  });
+  await open(page, "タップ");
+  await page.getByText("中止・保存へ").click();
+  await page.getByText("選択した1件を共有").click();
+  await expect(page.getByText("共有をキャンセルしました。")).toBeVisible();
+  await page.getByText("次の収集へ").click();
+  await page.getByPlaceholder("P01").fill("P03");
+  await page.locator(".consent input").check();
+  page.once("dialog", (d) => d.accept());
+  await page.getByText("右手で収集開始").click();
+  await expect(page.getByText("記録をクリア")).toBeVisible();
+  await page.getByPlaceholder("P01").fill("P02");
+  await page.getByRole("button", { name: /スワイプ/ }).click();
+  await page.locator(".consent input").check();
+  await page.getByText("右手で収集開始").click();
+  await page.getByText("中止・保存へ").click();
+  await page.getByText("選択した2件を共有").click();
+  const tasks = await page.evaluate(() =>
+    Promise.all(
+      window.sent.map(async (f) => JSON.parse(await f.text()).metadata.task),
+    ),
+  );
+  expect(tasks).toEqual(["tap", "swipe"]);
+  await page.evaluate(() => (window.zipOnly = true));
+  await page.getByText("選択した2件を共有").click();
+  expect(await page.evaluate(() => window.sent[0].type)).toBe(
+    "application/zip",
+  );
+  await page.locator(".sharePanel input").first().uncheck();
+  await expect(page.getByText("選択した1件を共有")).toBeVisible();
+});

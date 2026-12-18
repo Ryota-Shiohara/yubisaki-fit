@@ -167,3 +167,24 @@
     padding: 6px;
   }
 }
+.sharePanel label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+  margin: 0;
+  border-bottom: 1px solid var(--edge);
+}
+.sharePanel input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--teal);
+}
+.sharePanel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.sharePanel [role="status"]:not(:empty) {
+  padding: 12px 0;
+  line-height: 1.7;
+}
