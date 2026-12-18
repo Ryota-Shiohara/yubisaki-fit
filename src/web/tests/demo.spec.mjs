@@ -1,38 +1,67 @@
 import { test, expect } from "@playwright/test";
-test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
-test("6アプリの左右配置と操作", async ({ page }, info) => {
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+test("アプリごとの操作位置とコンテンツの維持", async ({ page }, info) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
-  await page.getByText(/片手操作デモ/).tap();
-  const action = page.locator(".dock button").first();
-  const mode = async (name) => page.locator(".switcher").getByText(name).tap();
-  const center = async () => {
-    const b = await action.boundingBox();
-    return b.x + b.width / 2;
-  };
-  for (let i = 0; i < 6; i++) {
-    await page.locator(".picker select").selectOption(String(i));
-    await mode("固定");
-    const fixed = await center();
-    await mode("左手");
-    expect(await center()).toBeLessThan(fixed);
-    await action.tap();
-    await mode("右手");
-    expect(await center()).toBeGreaterThan(260);
-    if (i === 0) await expect(action).toHaveAttribute("aria-pressed", "true");
-    if (i === 1 || i === 3) await expect(action).toHaveText("停止");
-    if (i === 2) await expect(page.locator(".mine")).toHaveText("いいね！");
-    if (i === 4) await expect(page.getByText(/徒歩 8/)).toBeVisible();
-    if (i === 5) await expect(page.getByText("カート 1")).toBeVisible();
-    await page.locator(".dock button").nth(1).tap();
-    await page.screenshot({ path: info.outputPath("demo" + i + ".png") });
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBe(375);
+  await page.goto("/demo");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  for (const [i, [action, content]] of [
+    ["いいね", ".instaPhoto"],
+    ["再生", ".film"],
+    ["送信", ".chat section"],
+    ["再生", ".album"],
+    ["経路", ".mapCanvas"],
+    ["カートに入れる", ".product"],
+  ].entries()) {
+    await page.locator("select").selectOption(String(i));
+    await button("固定").tap();
+    const anchor = page.locator(content);
+    const before = await anchor.boundingBox();
+    await page.screenshot({ path: info.outputPath("app" + i + ".png") });
+    const x = [];
+    for (const side of ["左手", "右手"]) {
+      await button(side).tap();
+      const box = await button(action).boundingBox();
+      x.push(box.x + box.width / 2);
+      expect(await anchor.boundingBox()).toEqual(before);
+      expect(
+        await page.locator(".screen").evaluate((el) => el.scrollWidth),
+      ).toBe(390);
+    }
+    expect(x[1] - x[0]).toBeGreaterThan(60);
+    await button(action).tap();
+    await button("左手").tap();
+    if (i === 0)
+      await expect(button(action)).toHaveAttribute("aria-pressed", "true");
+    if (i === 1 || i === 3) await expect(button("一時停止")).toBeVisible();
+    if (i === 2)
+      await expect(page.locator(".mine").last()).toContainText("いいね！");
+    if (i === 4) await expect(button("経路")).toHaveText("終了");
+    if (i === 5) await expect(button("カート 1")).toBeVisible();
   }
-  await page.setViewportSize({ width: 1280, height: 850 });
-  await page.getByRole("button", { name: "Instagram" }).click();
-  await page.screenshot({ path: info.outputPath("desktop.png") });
   expect(errors).toEqual([]);
+});
+test("リールの切り替えと操作状態", async ({ page }, info) => {
+  await page.goto("/demo");
+  await page.getByRole("button", { name: "リールを開く" }).tap();
+  const clips = page.locator(".reel");
+  const like = clips.first().getByRole("button", { name: "いいね" });
+  await like.tap();
+  const fixed = await like.boundingBox();
+  await page.getByText("左手", { exact: true }).tap();
+  const left = await like.boundingBox();
+  expect(left.x).toBeLessThan(60);
+  expect(left.y).toBeGreaterThan(fixed.y);
+  await page.getByText("右手", { exact: true }).tap();
+  expect((await like.boundingBox()).x).toBeGreaterThan(300);
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: info.outputPath("reel.png") });
+  await clips.nth(1).scrollIntoViewIfNeeded();
+  await expect(clips.nth(1)).toBeInViewport({ ratio: 0.9 });
+  await clips.nth(1).getByRole("button", { name: "一時停止" }).tap();
+  await expect(
+    clips.nth(1).getByRole("button", { name: "再生" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "フィードに戻る" }).tap();
+  await expect(page.locator(".instaPhoto")).toBeVisible();
 });

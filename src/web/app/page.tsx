@@ -58,7 +58,7 @@ export default function Home() {
       <main>
         {!live && (
           <a href="/demo" className="demoLink">
-            片手操作デモ　6つのアプリで試す →
+            片手操作デモ　7つの画面で試す →
           </a>
         )}
         <section className="title">
