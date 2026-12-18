@@ -286,15 +286,15 @@ article {
   margin-left: auto;
 }
 .readings code:nth-child(1),
-path:nth-child(1) {
+.plot path:nth-child(1) {
   color: var(--x);
 }
 .readings code:nth-child(2),
-path:nth-child(2) {
+.plot path:nth-child(2) {
   color: var(--y);
 }
 .readings code:nth-child(3),
-path:nth-child(3) {
+.plot path:nth-child(3) {
   color: var(--z);
 }
 .plot {
@@ -322,8 +322,8 @@ path:nth-child(3) {
   height: 100%;
   inset: 0;
 }
-path,
-line {
+.plot path,
+.plot line {
   vector-effect: non-scaling-stroke;
 }
 .plot path {
@@ -331,7 +331,7 @@ line {
   stroke-width: 1.6;
   fill: none;
 }
-line {
+.plot line {
   stroke: var(--mark);
   stroke-width: 2;
   stroke-dasharray: 4 3;
@@ -411,4 +411,15 @@ line {
   .plot {
     height: 78px;
   }
+}
+.demoLink {
+  display: block;
+  text-align: center;
+  font-weight: 700;
+  background: #153b46;
+  color: white;
+  padding: 14px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  text-decoration: none;
 }

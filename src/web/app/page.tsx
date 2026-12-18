@@ -56,6 +56,11 @@ export default function Home() {
         </nav>
       </header>
       <main>
+        {!live && (
+          <a href="/demo" className="demoLink">
+            片手操作デモ　6つのアプリで試す →
+          </a>
+        )}
         <section className="title">
           <h1>センサーモニター</h1>
           <div className="controls">

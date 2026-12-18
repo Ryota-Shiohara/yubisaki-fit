@@ -1,0 +1,366 @@
+.lab {
+  height: 100dvh;
+  min-height: 520px;
+  background: #eff5f4;
+  display: flex;
+  flex-direction: column;
+}
+.labTop,
+.labBody {
+  width: min(94%, 930px);
+  margin: auto;
+  display: flex;
+  align-items: center;
+}
+.labTop {
+  gap: 12px;
+  font-size: 16px;
+  margin: 0 auto;
+  min-height: 56px;
+}
+.labTop a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: inherit;
+}
+.labTop span,
+.appName small,
+.author span {
+  margin-left: auto;
+  color: #526975;
+  font-size: 12px;
+  font-weight: 500;
+}
+.labBody {
+  flex: 1;
+  min-height: 0;
+  justify-content: space-around;
+  padding: 16px 0 30px;
+  gap: 32px;
+}
+.chooser {
+  width: 360px;
+}
+.intro {
+  line-height: 1.8;
+  color: #486368;
+}
+.intro h1 {
+  color: #132e3a;
+  margin-bottom: 8px;
+}
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 26px 0;
+}
+.options button {
+  background: white;
+  min-height: 74px;
+  color: #142f39;
+  border: 2px solid transparent;
+  position: relative;
+  flex-direction: column;
+}
+.options button[aria-pressed="true"] {
+  border-color: var(--teal);
+}
+.options button svg + svg {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  color: var(--teal);
+}
+.picker {
+  display: none;
+}
+.hint,
+.appName,
+.author,
+.swatch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hint {
+  color: #16534a;
+  background: #dcf0e9;
+  padding: 16px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+.phone {
+  width: 396px;
+  height: min(780px, 100%);
+  border-radius: 28px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  box-shadow:
+    0 20px 55px #18494119,
+    0 0 0 1px #d3e0e0;
+}
+.appName {
+  padding: 14px 18px;
+  font-size: 20px;
+  font-weight: 800;
+}
+.content {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px;
+}
+.content strong {
+  font-size: 21px;
+}
+.content .media {
+  flex: 1;
+  min-height: 120px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.media > svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.author {
+  font-weight: bold;
+}
+.author i {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(
+    30deg,
+    #104859,
+    #48c9bc 50%,
+    #ffcd72 51%,
+    #ef637f
+  );
+}
+.photos {
+  padding-top: 0;
+}
+.photos .media {
+  max-height: 410px;
+}
+.movie,
+.music {
+  background: #142333;
+  color: white;
+  justify-content: center;
+}
+.music {
+  background: linear-gradient(#497578, #102c35);
+}
+.content progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #ff685a;
+}
+.sub {
+  color: #dde7e9;
+  font-size: 13px;
+}
+.music .media {
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.cover {
+  width: min(95cqw, 95cqh);
+  aspect-ratio: 1;
+  background: repeating-radial-gradient(
+    circle at 20% 20%,
+    #ffc777 0 4%,
+    #fc965d 4% 6%,
+    #fa763f 6% 7%
+  );
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.disc1 {
+  filter: hue-rotate(95deg);
+}
+.disc2 {
+  filter: hue-rotate(210deg);
+}
+.cover div {
+  font-size: min(60cqw, 60cqh);
+  color: #17364c;
+  line-height: 1;
+}
+.chat {
+  background: #c6d9eb;
+}
+.chat div {
+  border-radius: 16px;
+  background: white;
+  padding: 12px;
+  align-self: flex-start;
+}
+.chat .mine {
+  background: #94f299;
+  align-self: flex-end;
+}
+.draft {
+  padding: 14px 18px;
+  background: #f1f5f7;
+  font-size: 16px;
+}
+.mapView {
+  padding-top: 0;
+}
+.shop .media {
+  background: #f5f2ef;
+}
+.shop b {
+  font-size: 22px;
+}
+.swatch i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  outline-offset: 3px;
+}
+.dock,
+.switcher {
+  display: flex;
+  gap: 5px;
+  padding: 10px 8px;
+}
+.dock {
+  width: 100%;
+  border-top: 1px solid #eef1f2;
+  position: relative;
+  background: white;
+}
+.dock button {
+  flex: 1;
+  flex-direction: column;
+  font-size: 11px;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 0;
+  min-height: 60px;
+  color: #223d47;
+  background: #f0f4f6;
+  border-radius: 15px;
+}
+.dock button:first-child {
+  background: var(--accent);
+  color: white;
+}
+.dock button[aria-pressed="true"]:not(:first-child) {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.dock button:active {
+  transform: scale(0.94);
+}
+.phone:not([data-side="fixed"]) .dock {
+  width: min(80%, 294px);
+}
+.phone:not([data-side="fixed"]) .dock button:first-child {
+  flex: 1.25;
+}
+.phone[data-side="right"] .dock {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+.switcher {
+  background: #edf3f4;
+  padding: 5px 8px max(6px, env(safe-area-inset-bottom));
+}
+.switcher button {
+  flex: 1;
+  color: #435860;
+  background: transparent;
+}
+.switcher button[aria-pressed="true"] {
+  background: #123943;
+  color: #fff;
+}
+@media (max-width: 740px) {
+  .labTop {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .labBody {
+    width: 100%;
+    flex-direction: column;
+    padding: 0;
+    gap: 0;
+  }
+  .chooser,
+  .phone {
+    width: 100%;
+  }
+  .chooser {
+    display: flex;
+    flex-direction: column;
+  }
+  .intro,
+  .options,
+  .appName {
+    display: none;
+  }
+  .picker {
+    display: flex;
+    align-items: center;
+    background: white;
+    padding: 0 18px;
+    gap: 10px;
+    position: relative;
+  }
+  .picker select {
+    background: transparent;
+    appearance: none;
+    flex: 1;
+    color: #172e3a;
+    border: 0;
+    font-size: 19px;
+    font-weight: 800;
+    height: 46px;
+  }
+  .picker svg:last-child {
+    position: absolute;
+    right: 20px;
+    pointer-events: none;
+  }
+  .hint {
+    border-radius: 0;
+    padding: 8px 14px;
+    font-size: 12px;
+  }
+  .phone {
+    height: auto;
+    flex: 1;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .photos {
+    padding-top: 8px;
+  }
+}
+@media (max-width: 350px) {
+  .phone:not([data-side="fixed"]) .dock {
+    width: 86%;
+  }
+  .hint b {
+    display: none;
+  }
+}
