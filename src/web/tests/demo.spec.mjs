@@ -65,3 +65,32 @@ test("リールの切り替えと操作状態", async ({ page }, info) => {
   await page.getByRole("button", { name: "フィードに戻る" }).tap();
   await expect(page.locator(".instaPhoto")).toBeVisible();
 });
+test("カメラは構図を維持してシャッターと設定を同じ側へ移す", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await page.locator("select").selectOption({ label: "カメラ" });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const x = async (name) => {
+    const b = await button(name).boundingBox();
+    return b.x + b.width / 2;
+  };
+  const frame = page.locator(".finderImage").first();
+  const before = await frame.boundingBox();
+  expect(await x("シャッター")).toBeCloseTo(195);
+  await button("左手").tap();
+  await button("モノクロ").tap();
+  await button("シャッター").tap();
+  for (const name of ["シャッター", "モノクロ"])
+    expect(await x(name)).toBeLessThan(70);
+  await button("右手").tap();
+  for (const name of ["シャッター", "モノクロ"])
+    expect(await x(name)).toBeGreaterThan(320);
+  await expect(button("モノクロ")).toHaveAttribute("aria-pressed", "true");
+  expect(await frame.boundingBox()).toEqual(before);
+  await button("風景を切り替える").tap();
+  await button("最後の写真を見る").tap();
+  await expect(frame.locator(".p0")).toBeVisible();
+  await button("撮影に戻る").tap();
+  await expect(frame.locator(".p1")).toBeVisible();
+});

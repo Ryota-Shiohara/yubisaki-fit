@@ -55,7 +55,9 @@ import {
 import { useGrip } from "./useGrip";
 import { Reels } from "./reels";
 import { City } from "./art";
+import { CameraDemo } from "./camera";
 import "./demo.css";
+import "./camera.css";
 const apps = [
   "Instagram",
   "YouTube",
@@ -64,6 +66,7 @@ const apps = [
   "Google マップ",
   "Amazon",
   "リール",
+  "カメラ",
 ];
 const posts = [
   "湘南の夏、海の見える踏切。",
@@ -818,7 +821,16 @@ function VideoDemo() {
 function MusicDemo() {
   return <Player music />;
 }
-const views = [Photos, VideoDemo, Chat, MusicDemo, MapView, Store, Reels];
+const views = [
+  Photos,
+  VideoDemo,
+  Chat,
+  MusicDemo,
+  MapView,
+  Store,
+  Reels,
+  CameraDemo,
+];
 export default function Demo() {
   const [app, select] = useState(0),
     [hand, set] = useState(0);

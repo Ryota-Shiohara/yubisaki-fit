@@ -1,0 +1,150 @@
+.screen.cameraDemo {
+  background: #0c0c0e;
+  color: white;
+  --edge: 55px;
+  --shutter: 50%;
+  --album: var(--edge);
+  --change: calc(100% - var(--edge));
+}
+[data-side="left"] .cameraDemo {
+  --shutter: var(--edge);
+  --album: calc(100% - var(--edge));
+  --change: 50%;
+}
+[data-side="right"] .cameraDemo {
+  --shutter: calc(100% - var(--edge));
+  --change: 50%;
+}
+.finder,
+.cameraDemo .lastShot {
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+}
+.finder {
+  flex: 1;
+}
+.finderImage,
+.thirds,
+.blink {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.finderImage .pic {
+  width: max(100cqw, 100cqh);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.thirds {
+  background:
+    linear-gradient(to right, transparent calc(100% - 1px), #ffffff85 0) 0 0 /
+      33.333% 100%,
+    linear-gradient(to bottom, transparent calc(100% - 1px), #ffffff85 0) 0 0 /
+      100% 33.333%;
+}
+.blink {
+  animation: cameraBlink 0.28s ease-out;
+}
+@keyframes cameraBlink {
+  from {
+    background: #000;
+  }
+  to {
+    background: transparent;
+  }
+}
+.lensInfo,
+.lensTools {
+  position: absolute;
+  background: #101014cf;
+  border-radius: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lensInfo {
+  bottom: 16px;
+  color: #ffda54;
+  font-weight: 700;
+  width: 46px;
+  height: 38px;
+}
+.lensTools {
+  top: 16px;
+  padding: 5px;
+  gap: 4px;
+}
+.lab .lensTools button,
+.cameraDemo .scenes {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+.lensTools button[aria-pressed="true"] {
+  background: #ffda54;
+  color: #131315;
+}
+[data-side]:not([data-side="fixed"]) .cameraDemo .lensTools {
+  top: auto;
+  bottom: 14px;
+  left: var(--shutter);
+  flex-direction: column;
+}
+.cameraBase {
+  height: 104px;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.cameraBase .capture,
+.cameraBase .lastShot,
+.cameraBase .scenes {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.cameraDemo .capture {
+  left: var(--shutter);
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 4px solid white;
+  background: white;
+  box-shadow: inset 0 0 0 4px #0c0c0e;
+}
+.cameraDemo .lastShot {
+  left: var(--album);
+  width: 48px;
+  height: 48px;
+  border-radius: 11px;
+  background: #29292e;
+  color: #96969f;
+}
+.cameraDemo .scenes {
+  left: var(--change);
+  background: #29292e;
+}
+.cameraCaption {
+  text-align: center;
+  font-size: 12px;
+  color: #ffda54;
+  padding-bottom: 12px;
+}
+@media (max-height: 470px) {
+  [data-side]:not([data-side="fixed"]) .cameraDemo .lensTools {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    border-radius: 20px;
+    bottom: 4px;
+  }
+  .cameraBase {
+    height: 84px;
+  }
+  .cameraCaption {
+    padding-bottom: 2px;
+  }
+}
