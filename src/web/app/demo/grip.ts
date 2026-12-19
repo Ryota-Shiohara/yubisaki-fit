@@ -28,22 +28,39 @@ const clamp = (v: number) => Math.min(1, Math.max(-1, v));
 // Only signed quantities that reverse under left/right reflection.
 // Acceleration is a polar vector. Rotation rate is axial (alpha Z, beta X, gamma Y).
 export function features(rows: Motion[], touch: Contact[], end: number) {
+  const result = inspectWindow(rows, touch, end);
+  return typeof result === "string" ? null : result;
+}
+
+export const MAX_AGE = 150;
+
+export function inspectWindow(rows: Motion[], touch: Contact[], end: number) {
   const start = end - WINDOW;
-  const frames = rows.filter(
-    (r) =>
-      r.t > start &&
-      r.t <= end &&
-      [...r.acceleration, ...r.rotation, r.gravity[0]].every(Number.isFinite),
+  const recent = rows.filter((r) => r.t > start && r.t <= end);
+  if (!recent.length) return "未受信 · Safariで開き直して自動を再選択";
+  const frames = recent.filter((r) =>
+    [...r.acceleration, ...r.rotation, r.gravity[0]].every(Number.isFinite),
   );
-  if (
-    frames.length < 15 ||
-    frames[0].t - start > 150 ||
-    end - frames.at(-1)!.t > 150 ||
-    frames.some(
-      (r, i) => i > 0 && (r.t - frames[i - 1].t > 150 || r.t < frames[i - 1].t),
-    )
-  )
-    return null;
+  const hz = Math.round((recent.length * 1000) / WINDOW) + "Hz";
+  if (frames.length < 15) {
+    const missing = [
+      !recent.some((r) => r.acceleration.every(Number.isFinite)) && "加速度",
+      !recent.some((r) => r.rotation.every(Number.isFinite)) && "角速度",
+      !recent.some((r) => Number.isFinite(r.gravity[0])) && "重力",
+    ].filter(Boolean);
+    if (missing.length) return missing.join("・") + "なし · " + hz;
+    return hz + " · 有効データ " + frames.length + "/15件";
+  }
+  if (end - frames.at(-1)!.t > MAX_AGE) return "受信待ち · " + hz;
+  // Allow brief stalls, but reject long gaps and repeated dropouts.
+  let stalls = 0,
+    previous = start;
+  for (const frame of frames) {
+    const gap = frame.t - previous;
+    if (gap > MAX_AGE) stalls++;
+    if (gap < 0 || gap > 300 || stalls > 1) return "受信が不安定 · " + hz;
+    previous = frame.t;
+  }
   const columns: Record<string, number[]> = {
     x: frames.map((r) => r.acceleration[0]!),
     y: frames.map((r) => r.acceleration[1]!),

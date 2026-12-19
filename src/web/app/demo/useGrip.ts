@@ -2,7 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import { apis, permit } from "../permissions";
 import model from "./grip-model.json";
 import {
-  features,
+  inspectWindow,
+  MAX_AGE,
   score,
   STEP,
   WINDOW,
@@ -117,9 +118,15 @@ function listen(update: (text: string) => void, apply: (side: Layout) => void) {
     if (now - lastScore >= STEP) {
       if (now - lastScore > STEP * 2) candidate = null;
       lastScore = now;
-      const p = score(model, features(motion, touch, now));
+      const result = inspectWindow(motion, touch, now);
+      const p = typeof result === "string" ? null : score(model, result);
       candidate = vote(candidate, p);
-      if (p === null) update("センサー不足 · 加速度と角速度を確認");
+      if (p === null)
+        update(
+          typeof result === "string"
+            ? result
+            : "モデル読込エラー · 再読み込みしてください",
+        );
       else {
         const pct = Math.round(Math.max(p, 1 - p) * 100);
         update(
@@ -141,7 +148,7 @@ function listen(update: (text: string) => void, apply: (side: Layout) => void) {
       now - lastActivity >= 300 &&
       now - changed >= 2000 &&
       motion.length &&
-      now - motion.at(-1)!.t <= 150
+      now - motion.at(-1)!.t <= MAX_AGE
     ) {
       current = candidate.side;
       apply(current);

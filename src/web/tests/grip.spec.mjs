@@ -69,3 +69,30 @@ test("許可拒否時は自動で動かさない", async ({ page }) => {
   await expect(page.locator(".autoStatus")).toContainText("拒否");
   await expect(page.locator(".device")).toHaveAttribute("data-side", "fixed");
 });
+
+test("自動のまま未受信から約36Hzの受信に復帰する", async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "DeviceMotionEvent", {
+      value: { requestPermission: async () => "granted" },
+    }),
+  );
+  await page.goto("/demo");
+  await page.getByText("自動", { exact: true }).tap();
+  await expect(page.locator(".autoStatus")).toContainText("未受信");
+  await page.evaluate(() => {
+    setInterval(
+      () =>
+        window.dispatchEvent(
+          Object.assign(new Event("devicemotion"), {
+            acceleration: { x: 0, y: 0, z: 0 },
+            accelerationIncludingGravity: { x: 8, y: 0, z: 0 },
+            rotationRate: { alpha: 0, beta: 0, gamma: 0 },
+          }),
+        ),
+      28,
+    );
+  });
+  await expect(page.locator(".device")).toHaveAttribute("data-side", "right", {
+    timeout: 7000,
+  });
+});

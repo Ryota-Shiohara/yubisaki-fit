@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { features, score, vote } from "../app/demo/grip.ts";
+import { inspectWindow, features, score, vote } from "../app/demo/grip.ts";
 import { readFileSync } from "node:fs";
 const model = JSON.parse(
   readFileSync(new URL("../app/demo/grip-model.json", import.meta.url)),
@@ -46,4 +46,38 @@ test("保留と反転で連続数をリセット", () => {
   assert.equal(vote(two, 0.84), null);
   assert.equal(vote(two, null), null);
   assert.deepEqual(vote(two, 0.03), { side: "left", count: 1 });
+});
+
+test("36Hzで短い中断後は再開し、古い値や繰り返す中断は使わない", () => {
+  const frames = sample(1)
+    .slice(0, 54)
+    .map((r, i) => ({ ...r, t: 10 + (i * 1000) / 36 }));
+  const pause = frames.filter((r) => r.t < 300 || r.t > 500);
+  assert.ok(features(pause, [], 1500));
+  assert.equal(
+    features(
+      frames.filter((r) => r.t < 1300),
+      [],
+      1500,
+    ),
+    null,
+  );
+  assert.equal(
+    features(
+      pause.filter((r) => r.t < 900 || r.t > 1120),
+      [],
+      1500,
+    ),
+    null,
+  );
+  assert.match(inspectWindow([], [], 1500), /未受信/);
+  assert.match(
+    inspectWindow(
+      frames.map((r) => ({ ...r, rotation: [null, null, null] })),
+      [],
+      1500,
+    ),
+    /角速度なし.*36Hz/,
+  );
+  assert.match(inspectWindow(frames.slice(0, 10), [], 1500), /10\/15件/);
 });
