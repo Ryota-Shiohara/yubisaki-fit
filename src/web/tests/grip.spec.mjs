@@ -38,16 +38,8 @@ test("自動判定の安定化、接触中の保留、持ち替え、手動復�
   const device = page.locator(".device");
   const status = page.locator(".autoStatus");
   await mode("自動");
-  await expect(status).toContainText("3回タップ");
-  expect(await page.evaluate(() => window.authorizations)).toBe(2);
-  async function tap(n) {
-    await page.touchscreen.tap(180, 420);
-    await expect(status).toContainText(n + "/3");
-  }
-  await tap(1);
-  await tap(2);
-  await expect(device).toHaveAttribute("data-side", "fixed");
-  await page.touchscreen.tap(180, 420);
+  await expect(status).toContainText("センサーを確認中");
+  expect(await page.evaluate(() => window.authorizations)).toBe(1);
   await page
     .locator(".screen")
     .dispatchEvent("pointerdown", { pointerId: 818, pointerType: "touch" });
@@ -58,10 +50,7 @@ test("自動判定の安定化、接触中の保留、持ち替え、手動復�
     .dispatchEvent("pointercancel", { pointerId: 818, pointerType: "touch" });
   await expect(device).toHaveAttribute("data-side", "right");
   await page.evaluate(() => (window.sign = -1));
-  await page.waitForTimeout(400);
-  await tap(1);
-  await tap(2);
-  await tap(3);
+
   await expect(device).toHaveAttribute("data-side", "left");
   await page.locator("select").selectOption("6");
   await expect(device).toHaveAttribute("data-side", "left");

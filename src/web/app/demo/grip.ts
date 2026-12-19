@@ -1,96 +1,105 @@
-// Same axis order, population SD and signed trapezoids as src/ml/analyze.py.
-export type Frame = { t: number; v: (number | null | undefined)[] };
-export type Point = { t: number; x: number; y: number };
-type Model = {
+// Shared by the live demo and the offline session replay. All times are in ms.
+export const WINDOW = 1500;
+export const STEP = 500;
+export type Motion = {
+  t: number;
+  acceleration: (number | null)[];
+  gravity: (number | null)[];
+  rotation: (number | null)[];
+};
+export type Contact = {
+  t: number;
+  x: number;
+  y: number;
+  type: string;
+  pointerId: number;
+};
+export type Model = {
   features: string[];
-  median: number[];
-  mean: number[];
   scale: number[];
   weights: number[];
   intercept: number;
+  window: number;
+  step: number;
 };
-const motionAxes = [
-  "acc_x",
-  "acc_y",
-  "acc_z",
-  "gravity_x",
-  "gravity_y",
-  "gravity_z",
-  "gyro_alpha",
-  "gyro_beta",
-  "gyro_gamma",
-];
-const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+const mean = (xs: number[]) => xs.reduce((sum, x) => sum + x, 0) / xs.length;
+const clamp = (v: number) => Math.min(1, Math.max(-1, v));
 
-export function tapScore(
-  model: Model,
-  motion: Frame[],
-  pose: Frame[],
-  path: Point[],
-  width: number,
-  height: number,
-) {
-  const first = path[0],
-    last = path[path.length - 1];
-  const values: Record<string, number> = {
-    start_x: first.x / width,
-    start_y: first.y / height,
-    duration_ms: last.t - first.t,
-    dx_px: last.x - first.x,
-    dy_px: last.y - first.y,
-    path_px: path
-      .slice(1)
-      .reduce(
-        (sum, p, i) => sum + Math.hypot(p.x - path[i].x, p.y - path[i].y),
-        0,
-      ),
-  };
-  function describe(frames: Frame[], axes: string[]) {
-    const rows = frames.filter(
-      (r) => r.t >= first.t - 200 && r.t <= first.t + 300,
-    );
-    for (const [j, name] of axes.entries()) {
-      const valid = rows.filter((r) => Number.isFinite(r.v[j]));
-      const y = valid.map((r) => r.v[j]!);
-      const pre = valid.filter((r) => r.t < first.t).length;
-      if (
-        ["gravity_x", "angle_gamma", "angle_beta"].includes(name) &&
-        (pre < 2 || y.length - pre < 2)
-      )
-        return false;
-      const avg = mean(y);
-      values[name + "_mean"] = avg;
-      values[name + "_sd"] = Math.sqrt(mean(y.map((a) => (a - avg) ** 2)));
-      values[name + "_min"] = y.length ? Math.min(...y) : NaN;
-      values[name + "_max"] = y.length ? Math.max(...y) : NaN;
-      values[name + "_delta"] =
-        pre >= 2 && y.length - pre >= 2
-          ? mean(y.slice(pre)) - mean(y.slice(0, pre))
-          : NaN;
-      if (name.startsWith("gyro_")) {
-        let area = valid.length === rows.length && y.length >= 2 ? 0 : NaN;
-        for (let i = 1; i < valid.length; i++) {
-          const gap = valid[i].t - valid[i - 1].t;
-          area += gap <= 100 ? ((y[i] + y[i - 1]) * gap) / 2000 : NaN;
-        }
-        values[name + "_deg"] = area;
-      }
-    }
-    return true;
-  }
+// Only signed quantities that reverse under left/right reflection.
+// Acceleration is a polar vector. Rotation rate is axial (alpha Z, beta X, gamma Y).
+export function features(rows: Motion[], touch: Contact[], end: number) {
+  const start = end - WINDOW;
+  const frames = rows.filter(
+    (r) =>
+      r.t > start &&
+      r.t <= end &&
+      [...r.acceleration, ...r.rotation, r.gravity[0]].every(Number.isFinite),
+  );
   if (
-    !describe(motion, motionAxes) ||
-    !describe(pose, ["angle_beta", "angle_gamma"])
+    frames.length < 15 ||
+    frames[0].t - start > 150 ||
+    end - frames.at(-1)!.t > 150 ||
+    frames.some(
+      (r, i) => i > 0 && (r.t - frames[i - 1].t > 150 || r.t < frames[i - 1].t),
+    )
   )
     return null;
-  let z = model.intercept;
-  model.features.forEach((name, i) => {
-    const x = Number.isFinite(values[name]) ? values[name] : model.median[i];
-    z += (model.weights[i] * (x - model.mean[i])) / model.scale[i];
-  });
-  return 1 / (1 + Math.exp(-z));
+  const columns: Record<string, number[]> = {
+    x: frames.map((r) => r.acceleration[0]!),
+    y: frames.map((r) => r.acceleration[1]!),
+    z: frames.map((r) => r.acceleration[2]!),
+    alpha: frames.map((r) => r.rotation[0]!),
+    beta: frames.map((r) => r.rotation[1]!),
+    gamma: frames.map((r) => r.rotation[2]!),
+  };
+  const values: Record<string, number> = {
+    tilt: clamp(mean(frames.map((r) => r.gravity[0]!)) / 4),
+  };
+  // Dampen correlations in nearly motionless windows; avoid amplification of sensor noise.
+  for (const key in columns) {
+    const xs = columns[key],
+      avg = mean(xs);
+    const noise = key.length === 1 ? 0.06 : 1;
+    const scale = Math.sqrt(mean(xs.map((x) => (x - avg) ** 2)) + noise ** 2);
+    columns[key] = xs.map((x) => (x - avg) / scale);
+  }
+  for (const a of ["x", "alpha", "gamma"]) {
+    for (const b of ["y", "z", "beta"]) {
+      const x = columns[a],
+        y = columns[b];
+      values[a + "_" + b] = mean(x.map((v, i) => v * y[i]));
+    }
+  }
+  const strokes = new Map<number, Contact>();
+  const across: number[] = [],
+    bend: number[] = [];
+  for (const e of touch) {
+    if (e.t <= start || e.t > end) continue;
+    if (e.type === "pointerdown") strokes.set(e.pointerId, e);
+    if (e.type === "pointercancel") strokes.delete(e.pointerId);
+    const p = strokes.get(e.pointerId);
+    if (!p || e.type !== "pointerup") continue;
+    strokes.delete(e.pointerId);
+    const dx = e.x - p.x,
+      dy = e.y - p.y,
+      length = Math.hypot(dx, dy);
+    if (length < 35) continue;
+    // Horizontal drift in vertical strokes and signed vertical drift in horizontal ones.
+    if (Math.abs(dy) > Math.abs(dx)) across.push(dx / length);
+    else bend.push((-Math.sign(dx) * dy) / length);
+  }
+  values.verticalDrift = across.length ? mean(across) : 0;
+  values.horizontalDrift = bend.length ? mean(bend) : 0;
+  return values;
 }
-
+export function score(model: Model, row: Record<string, number> | null) {
+  if (!row || model.window !== WINDOW || model.step !== STEP) return null;
+  let z = model.intercept;
+  model.features.forEach((k, i) => {
+    z += model.weights[i] * clamp(row[k] / (3 * model.scale[i])) * 3;
+  });
+  return Number.isFinite(z) ? 1 / (1 + Math.exp(-z)) : null;
+}
 export type Side = "left" | "right";
 export function vote(
   previous: { side: Side; count: number } | null,
